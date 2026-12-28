@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube Downloader</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div class="tabs" role="tablist" aria-label="App sections">
+        <span class="tab-indicator" aria-hidden="true"></span>
+        <button id="tab-download" class="tab-btn is-active" type="button" role="tab" aria-selected="true">Download</button>
+        <button id="tab-queue" class="tab-btn" type="button" role="tab" aria-selected="false">Queue<span id="tab-queue-count" class="tab-count" hidden></span></button>
+        <button id="tab-files" class="tab-btn" type="button" role="tab" aria-selected="false">Files</button>
+        <button id="tab-log" class="tab-btn" type="button" role="tab" aria-selected="false">Log</button>
+      </div>
+      <div class="topbar-actions">
+      <button id="theme-btn" class="menu-btn theme-btn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="icon-moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+          <g class="icon-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
+        </svg>
+      </button>
+      <button id="pin-btn" class="menu-btn pin-btn" type="button" aria-label="Always on top" aria-pressed="false" title="Pin window on top">
+        <span class="pin-icon" aria-hidden="true"></span>
+      </button>
+      <button id="menu-btn" class="menu-btn" type="button" aria-label="Settings" aria-controls="settings-modal" aria-expanded="false">
+        <span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+      </div>
+    </div>
+
+    <div class="intro">
+      <header class="hero">
+        <span class="hero-logo" aria-hidden="true">
+          <svg viewBox="155 284 944 714" width="40" height="30" aria-hidden="true">
+            <path fill="#9FE870" d="M165 294L289 294L627 801L965 294L1089 294L627 987Z"/>
+            <path fill="#BEFFA0" fill-rule="evenodd" d="M311 294L677 294L494 568.5Z M457 325L570 390L457 455Z"/>
+            <path fill="#BEFFA0" d="M699 294L810 294L560.5 668.25L505 585Z"/>
+            <path fill="#BEFFA0" d="M832 294L943 294L627 768L571.5 684.75Z"/>
+          </svg>
+        </span>
+        <span class="badge" id="format-badge">MP4 &middot; Max bitrate</span>
+        <h1>YouTube Downloader</h1>
+        <p class="lede">Save any video as an MP4 at the best bitrate, or save the sound as an MP3.</p>
+      </header>
+      <p class="footnote">Downloads are saved as MP4 video or MP3 audio. Download only videos you own or have permission to save.</p>
+    </div>
+
+    <section id="download-card" class="card">
+      <section id="watch-banner" class="watch-banner" hidden aria-live="polite">
+        <div class="watch-row">
+          <div class="watch-thumb-wrap"><img id="watch-thumb" alt="" width="96" height="54" referrerpolicy="no-referrer"></div>
+          <div class="watch-copy">
+            <span class="watch-tag">YouTube in your browser</span>
+            <p id="watch-text" class="watch-text">You are on a YouTube video. Fetch it here to download it.</p>
+          </div>
+        </div>
+        <button id="watch-fetch-btn" class="btn btn-primary watch-btn" type="button">Fetch video</button>
+      </section>
+      <form id="link-form" novalidate>
+        <div class="link-heading">
+          <label for="url-input">Video or playlist link</label>
+          <button id="browser-fetch-btn" class="browser-fetch-btn" type="button" title="Check the selected tab in your browser">Fetch from YouTube</button>
+        </div>
+        <div class="link-row">
+          <div class="input-wrap">
+            <input
+              id="url-input"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://www.youtube.com/watch?v=..."
+              aria-describedby="error-box"
+            >
+            <button id="paste-btn" class="paste-btn" type="button" title="Paste the link from the clipboard">Paste</button>
+          </div>
+          <button id="check-btn" class="btn btn-secondary" type="submit">Check video</button>
+        </div>
+      </form>
+
+      <p id="error-box" class="message error" role="alert" hidden></p>
+      <div id="queued-toast" class="queued-toast" role="status" hidden>
+        <span class="queued-check" aria-hidden="true">&#10003;</span>
+        <span>Added to queue. Open the Queue tab for more.</span>
+      </div>
+      <section id="playlist" hidden>
+        <div class="tool-row">
+          <strong id="playlist-title">Playlist</strong>
+          <button id="playlist-close" class="btn btn-secondary btn-mini" aria-label="Close playlist">×</button>
+        </div>
+        <div class="tool-row">
+          <label><input type="checkbox" id="playlist-all"> Select all</label>
+          <select id="playlist-format" aria-label="Playlist format"><option value="mp4">Best MP4</option><option value="mp3">MP3 · 320 kbps</option></select>
+        </div>
+        <div id="playlist-list"></div>
+        <div class="tool-row">
+          <button id="playlist-more" class="btn btn-secondary btn-mini">Load more</button>
+          <button id="playlist-add" class="btn btn-primary btn-mini">Add selected</button>
+        </div>
+      </section>
+
+      <section id="video-card" class="video-card" hidden aria-live="polite">
+        <button id="clear-video-btn" class="video-close" type="button" aria-label="Close this video" title="Close this video">&times;</button>
+        <div class="media">
+          <div>
+            <div class="thumb-wrap">
+              <img id="thumbnail" alt="" width="320" height="180" referrerpolicy="no-referrer">
+            </div>
+            <div class="format-switch" id="format-switch" data-format="mp4" role="tablist" aria-label="Choose download format">
+              <span class="format-thumb" aria-hidden="true"></span>
+              <button class="format-opt is-active" id="format-mp4" type="button" role="tab" aria-selected="true">MP4</button>
+              <button class="format-opt" id="format-mp3" type="button" role="tab" aria-selected="false">MP3</button>
+            </div>
+            <button id="edit-clips" class="btn btn-secondary btn-mini btn-wide" type="button" hidden>Trim &amp; join <span class="beta-tag">Beta</span></button>
+          </div>
+          <div class="media-body">
+            <h2 id="video-title"></h2>
+            <p id="video-sub" class="muted"></p>
+
+            <div class="field">
+              <label for="quality-select" id="quality-label">Choose quality and frame rate</label>
+              <div class="select-wrap">
+                <select id="quality-select"></select>
+              </div>
+              <p id="quality-info" class="muted small"></p>
+            </div>
+
+            <button id="download-btn" class="btn btn-primary btn-wide" type="button">Download MP4</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="progress-panel" class="progress-panel" hidden aria-live="polite">
+        <div class="watch-row progress-video">
+          <div class="watch-thumb-wrap" hidden>
+            <img id="progress-thumbnail" alt="" referrerpolicy="no-referrer">
+          </div>
+          <div class="media-body">
+            <h2 id="progress-title"></h2>
+            <p id="progress-quality" class="muted"></p>
+          </div>
+          <button id="dismiss-canceled-btn" class="video-close" type="button" aria-label="Dismiss canceled download" title="Dismiss canceled download" hidden>&times;</button>
+        </div>
+        <div class="progress-head">
+          <span id="progress-phase">Starting</span>
+          <span id="progress-speed" hidden></span>
+          <span id="progress-size" hidden></span>
+          <span id="progress-percent">0%</span>
+        </div>
+        <div class="tool-row" id="progress-details" hidden>
+          <span id="progress-eta" class="muted small"></span>
+          <button class="btn btn-secondary btn-mini" id="subtitle-btn" hidden>Subtitles</button>
+        </div>
+        <div id="progress-actions" class="progress-actions">
+          <div id="progress-bar" class="progress-track" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <button id="pause-download-btn" class="btn btn-secondary" type="button" disabled>Pause</button>
+          <button id="cancel-download-btn" class="btn btn-secondary" type="button" disabled>Cancel</button>
+        </div>
+      </section>
+      <p id="subtitle-msg" class="small" role="status" hidden></p>
+
+      <section id="success-panel" class="success-panel" hidden aria-live="polite">
+        <div class="success-icon" aria-hidden="true">&#10003;</div>
+        <div class="success-copy">
+          <strong>Downloaded</strong>
+          <p id="success-file"></p>
+          <p id="success-folder" class="muted small"></p>
+        </div>
+        <button id="open-folder-btn" class="btn btn-secondary" type="button">Open folder</button>
+        <button id="saved-subtitles" class="btn btn-secondary btn-mini" hidden>Subtitles</button>
+        <button id="success-close-btn" class="video-close success-close" type="button" aria-label="Close downloaded message" title="Close">&times;</button>
+      </section>
+    </section>
+
+    <section id="queue-card" class="card files-card queue-card" hidden>
+      <div class="files-head">
+        <div class="files-head-text">
+          <h2 class="files-title">Download queue</h2>
+          <p id="queue-sub" class="muted small">Unfinished downloads are saved and retried when you reopen the app.</p>
+        </div>
+        <button id="queue-clear-btn" class="btn btn-secondary btn-mini" type="button" hidden>Clear finished</button>
+      </div>
+      <div id="queue-list" class="files-list queue-list"></div>
+      <p id="queue-empty" class="muted small">The queue is empty. Start a download from the Download tab and it shows here.</p>
+      <p id="queue-msg" class="message error" hidden></p>
+    </section>
+
+    <section id="files-card" class="card files-card" hidden>
+      <div class="files-head">
+        <div class="files-head-text">
+          <h2 class="files-title">Downloaded files</h2>
+          <p id="files-folder" class="muted small"></p>
+        </div>
+        <button id="files-refresh-btn" class="btn btn-secondary file-icon" type="button" title="Refresh files" aria-label="Refresh files">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1.3 5.5"/></svg>
+        </button>
+      </div>
+      <template id="file-actions">
+        <div class="file-actions">
+          <button type="button" class="btn btn-secondary file-icon" title="Show in folder" aria-label="Show in folder">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 18l3-7h16l-3 8a1.5 1.5 0 0 1-1.5 1H5a2 2 0 0 1-2-2Z"/></svg>
+          </button>
+          <button type="button" class="btn btn-secondary file-icon recycle-btn" title="Move to Recycle Bin" aria-label="Move to Recycle Bin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>
+          </button>
+        </div>
+      </template>
+      <div id="files-list" class="files-list"></div>
+      <p id="files-empty" class="muted small" hidden>No files yet. Downloads from the app and the YouTube extension show here.</p>
+      <p id="files-msg" class="message error" hidden></p>
+    </section>
+
+    <section id="log-card" class="card files-card log-card" hidden>
+      <div class="files-head">
+        <div class="files-head-text">
+          <h2 class="files-title">Activity log</h2>
+          <p class="muted small">Recent app events. The log clears when the app closes.</p>
+        </div>
+        <button id="log-refresh-btn" class="btn btn-secondary btn-mini" type="button">Refresh</button>
+      </div>
+      <div id="log-list" class="files-list log-list"></div>
+      <p id="log-empty" class="muted small" hidden>No events yet.</p>
+      <p id="log-msg" class="message error" hidden></p>
+    </section>
+  </main>
+  <dialog id="clip-dialog" class="tool-dialog">
+    <div class="tool-head">
+      <h2>Trim &amp; join <span class="beta-tag">Beta</span></h2>
+      <button id="clip-help-btn" class="help-btn" type="button" aria-label="What does Trim &amp; join do?" aria-expanded="false" aria-controls="clip-help-box">?</button>
+    </div>
+    <div id="clip-help-box" class="help-box" hidden>
+      <strong>Download only the parts you choose as one MP4.</strong>
+      <ul>
+        <li>Enter times like <b>0:12</b> and <b>1:05</b>, or use seconds.</li>
+        <li>Use <b>+ Add clip</b> to add a part, ↑ to move it up, or × to remove it.</li>
+        <li><b>Apply clips</b> saves the order. <b>Use full video</b> clears all cuts.</li>
+      </ul>
+    </div>
+    <p class="small muted" id="clip-help"></p>
+    <div class="clip-row small muted"><span>Start</span><span>End</span></div>
+    <div id="clip-rows"></div>
+    <div class="tool-row"><button class="btn btn-secondary btn-mini" id="clip-add">+ Add clip</button>
+    <button class="btn btn-secondary btn-mini" id="clip-clear">Use full video</button></div>
+    <p class="small" role="status" id="clip-summary"></p>
+    <div class="tool-row"><button class="btn btn-secondary" id="clip-close">Cancel</button>
+    <button class="btn btn-primary" id="clip-save">Apply clips</button></div>
+  </dialog>
+  <dialog id="caption-dialog" class="tool-dialog">
+    <h2>Save subtitles</h2>
+    <p class="small muted" id="caption-description"></p>
+    <select id="caption-language" aria-label="Subtitle language"></select>
+    <div class="tool-row"><button class="btn btn-secondary" id="caption-close">Cancel</button>
+    <button class="btn btn-primary" id="caption-save">Save VTT</button></div>
+  </dialog>
+  <dialog id="recycle-dialog" class="tool-dialog">
+    <h2>Move to Recycle Bin?</h2>
+    <p id="recycle-name" class="small"></p>
+    <div class="tool-row"><button class="btn btn-secondary" id="recycle-close" autofocus>Keep file</button>
+    <button class="btn btn-primary" id="recycle-save">Move to Recycle Bin</button></div>
+  </dialog>
+
+  <div id="settings-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" inert>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settings-title">Settings</h2>
+        <button id="close-settings-btn" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="setting-group">
+        <div class="setting-group-head">
+          <span class="switch-title">Download location</span>
+          <span class="muted small">Where your files are saved.</span>
+        </div>
+        <div class="folder-row">
+          <input id="folder-input" type="text" readonly aria-label="Download folder">
+          <button id="browse-btn" class="btn btn-secondary" type="button">Browse...</button>
+        </div>
+        <div class="group-switch">
+          <div class="switch-text">
+            <span class="switch-title">Ask where to save every time</span>
+            <span class="muted small">Pick a folder before each download starts.</span>
+          </div>
+          <button id="ask-folder-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="Ask where to save every time"><span class="switch-knob" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div class="startup-row">
+        <span id="startup-label" class="switch-title">At Windows sign-in</span>
+        <fieldset id="startup-options" class="startup-options" aria-labelledby="startup-label" disabled>
+          <label title="Open the app yourself when you need it."><input type="radio" name="startup-mode" value="off"><span>Don't start</span></label>
+          <label title="Open the app window automatically."><input type="radio" name="startup-mode" value="window"><span>Open app</span></label>
+          <label title="Start in the background. Open it from the arrow near the clock."><input type="radio" name="startup-mode" value="tray"><span>Run in tray</span></label>
+        </fieldset>
+      </div>
+      <div class="switch-row">
+        <div class="switch-text">
+          <span class="switch-title">Close to system tray</span>
+          <span id="tray-hint" class="muted small">Keep downloads running when you click &times;.</span>
+        </div>
+        <button id="tray-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="Close to system tray" aria-describedby="tray-hint"><span class="switch-knob" aria-hidden="true"></span></button>
+      </div>
+      <p id="settings-msg" class="message" hidden></p>
+      <div class="modal-actions">
+        <button id="open-folder-settings-btn" class="btn btn-secondary" type="button">Open folder</button>
+        <button id="save-folder-btn" class="btn btn-primary" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
