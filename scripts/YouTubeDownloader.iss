@@ -6,6 +6,10 @@
 AppId={{20D07CBA-B022-4E44-8705-42DCF22243D9}
 AppName={#AppName}
 AppVersion={#AppVersion}
+VersionInfoCompanyName=rwdop3495-blip
+VersionInfoFileDescription=YouTube video and audio downloader
+VersionInfoOriginalFileName=YouTubeDownloader.exe
+VersionInfoLegalCopyright=Copyright (c) 2026 rwdop3495-blip
 DefaultDirName={localappdata}\Programs\{#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest

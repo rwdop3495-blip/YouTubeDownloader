@@ -1,0 +1,36 @@
+name: Verify Windows release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build from the committed lockfile
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Check the application identity and record its digest
+        shell: pwsh
+        run: |
+          $app = Get-Item target/x86_64-pc-windows-msvc/release/YouTubeDownloader.exe
+          $metadata = cargo metadata --locked --offline --no-deps --format-version 1 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read Cargo metadata' }
+          $version = $metadata.packages[0].version
+          if ($app.VersionInfo.ProductName -cne 'YouTube Downloader' -or
+              $app.VersionInfo.ProductVersion -cne $version -or
+              $app.VersionInfo.OriginalFilename -cne $app.Name) {
+            throw 'Unexpected executable identity'
+          }
+          $installer = Get-Content scripts/YouTubeDownloader.iss
+          if ($installer -cnotcontains ('#define AppVersion "' + $version + '"')) {
+            throw 'Installer and application versions differ'
+          }
+          Get-FileHash -Algorithm SHA256 $app.FullName | Format-List

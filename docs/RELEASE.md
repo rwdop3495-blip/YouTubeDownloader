@@ -1,5 +1,16 @@
 # Windows release checklist
 
+The manual **Verify Windows release** workflow checks an unsigned x64 app on
+the main branch. It does not publish binaries or request signatures. Record the
+commit and workflow run URL. A local build is not evidence of a hosted build.
+
+Before applying, gather a public Windows release URL and verifiable evidence of
+adoption. Link the **Code signing policy** and privacy policy in release notes.
+Do not claim SignPath sponsorship before approval. If approved, use the
+attribution in the [Foundation terms](https://signpath.org/terms) on both the
+homepage and release page. Configure the approved build integration to enforce
+the product name, version, origin and manual approval on each signing request.
+
 1. Confirm rights to the code, icon and artwork. Confirm the project license
    and review [third-party notices](../THIRD-PARTY.md). Keep private keys and
    signing credentials outside the checkout.

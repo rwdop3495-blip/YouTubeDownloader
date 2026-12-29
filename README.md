@@ -139,9 +139,13 @@ The original project code is available under the [MIT License](LICENSE).
 ## Code signing policy
 
 The Windows builds are currently unsigned. No signing service has approved this project.
-The project maintainer reviews changes and authorizes releases. Only project-built
-applications and installers are candidates for project signing. Third-party tools
-retain their own publisher identities. See the [release checklist](docs/RELEASE.md).
+The repository owner [@rwdop3495-blip](https://github.com/rwdop3495-blip)
+maintains the code, reviews contributions and approves releases. Signing requires
+manual approval for each release. Only the project's own application and installer
+are candidates for signing. Third-party tools retain their own publisher identities.
+
+See the [privacy policy](PRIVACY.md), [Windows build workflow](.github/workflows/windows.yml)
+and [release checklist](docs/RELEASE.md).
 
 ## Contributing
 
