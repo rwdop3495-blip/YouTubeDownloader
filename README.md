@@ -4,9 +4,18 @@
 
 # YouTube Downloader
 
-Save YouTube videos and Shorts as **MP4 video** or **MP3 audio** on Windows. You can queue a playlist, save subtitles, or combine your favorite moments from one video into a single MP4. The desktop app works on its own. Optional browser extensions add download buttons directly to YouTube.
+Save YouTube videos and Shorts as **MP4 video** or **MP3 audio** on Windows. You can queue a playlist, save subtitles, or combine your favorite moments from one video into a single MP4.
 
-**[Download for Windows](https://github.com/rwdop3495-blip/YouTubeDownloader/releases/latest)** · **[Add to Firefox](https://addons.mozilla.org/en-US/firefox/addon/mighty-yt-downloader/)**
+## Download directly from YouTube in Firefox
+
+[![Add to Firefox](https://img.shields.io/badge/Add_to_Firefox-512BD4?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/mighty-yt-downloader/) [![Download for Windows](https://img.shields.io/badge/Download_for_Windows-224141?style=for-the-badge)](https://github.com/rwdop3495-blip/YouTubeDownloader/releases/latest)
+
+**[mighty YT Downloader](https://addons.mozilla.org/en-US/firefox/addon/mighty-yt-downloader/)** adds three controls to YouTube. Choose **MP4** to save the video, **MP3** to save just the audio, or **Queue** to track progress without leaving the page.
+
+> [!TIP]
+> Open **YouTube Downloader** on the same Windows PC, add the extension to Firefox, then refresh YouTube. The app can stay in the system tray.
+
+The desktop app also works on its own. [See Chrome and Edge setup](#browser-extensions).
 
 [Get started](#get-started) · [Features](#features) · [Trim and join](#trim-and-join) · [Browser extensions](#browser-extensions) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source)
 
