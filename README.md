@@ -6,6 +6,8 @@
 
 Save YouTube videos and Shorts as **MP4 video** or **MP3 audio** on Windows. You can queue a playlist, save subtitles, or combine your favorite moments from one video into a single MP4. The desktop app works on its own. Optional browser extensions add download buttons directly to YouTube.
 
+**[Download for Windows](https://github.com/rwdop3495-blip/YouTubeDownloader/releases/latest)** · **[Add to Firefox](https://addons.mozilla.org/en-US/firefox/addon/mighty-yt-downloader/)**
+
 [Get started](#get-started) · [Features](#features) · [Trim and join](#trim-and-join) · [Browser extensions](#browser-extensions) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source)
 
 > Download only content you own or have permission to save. Follow YouTube’s terms and applicable copyright laws.
@@ -83,9 +85,14 @@ Install an extension if you want **MP4**, **MP3**, and **Queue** controls on You
 
 ### Firefox 140 or later
 
-For a temporary installation, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select [extension-firefox/manifest.json](extension-firefox/manifest.json). Firefox removes temporary add-ons when it restarts.
+1. [Download the Windows installer](https://github.com/rwdop3495-blip/YouTubeDownloader/releases/latest) and run **YouTube-Downloader-Setup-Windows-x64.exe**.
+2. Open **YouTube Downloader** on the same PC. You can leave it running in the system tray.
+3. Open [mighty YT Downloader on Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/mighty-yt-downloader/), click **Add to Firefox**, and confirm the permissions.
+4. Refresh any open YouTube tabs. Use **MP4**, **MP3**, or **Queue** on the video page.
 
-For a permanent installation, use a Mozilla-signed XPI through **Add-ons and themes → gear icon → Install Add-on From File**. The ZIP produced by the packaging script is for signing. See the [Firefox installation and signing guide](docs/firefox/INSTALL.md).
+Firefox normally updates the add-on automatically. The Windows app handles downloads and must be running.
+
+See the [Firefox guide](docs/firefox/INSTALL.md) for development and packaging instructions.
 
 ## Settings and background downloads
 

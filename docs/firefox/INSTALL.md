@@ -1,54 +1,27 @@
-Run the build command below to create a submission ZIP in dist/firefox/.
-The ZIP is a submission package. Permanent installation needs the signed XPI
-that Mozilla returns.
+# Firefox on Windows
 
-1. Sign in to the Mozilla Add-ons Developer Hub at https://addons.mozilla.org/developers/.
-2. Submit a new add-on and choose “On your own” for distribution. This keeps it unlisted.
-3. Upload the generated ZIP from dist/firefox/.
-4. The extension uses ordinary JavaScript, CSS and PNG icons. It has no build or
-   minification step. Its source is included in the ZIP.
-5. Explain that the extension needs the companion YouTube Downloader desktop app
-   on the same computer at http://127.0.0.1:3210. The privacy explanation is in
-   PRIVACY.md in this folder.
-6. Download the signed XPI after Mozilla completes validation or review.
-7. Let any queued downloads finish. Remove the old temporary development copy
-   in about:debugging if it is still loaded, to avoid duplicate buttons.
-8. In Firefox, open about:addons, open the gear menu, choose “Install Add-on From
-   File”, and select the signed XPI. Accept the permissions and refresh YouTube.
+## Install the add-on
 
-The signed extension stays installed after Firefox restarts. Keep the desktop
-app open for downloads. Firefox treats this package as a separate add-on from
-the original temporary copy, so the old queue does not transfer. Keep the new
-ID {d6bfa599-34db-42f5-96e2-2c63d29fd6df} for all future updates.
+1. [Download the Windows installer](https://github.com/rwdop3495-blip/YouTubeDownloader/releases/latest) and run **YouTube-Downloader-Setup-Windows-x64.exe**.
+2. Open **YouTube Downloader** on the same PC. You can leave it running in the system tray.
+3. Open [mighty YT Downloader on Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/mighty-yt-downloader/), click **Add to Firefox**, and confirm the permissions.
+4. Refresh any open YouTube tabs. Use **MP4**, **MP3**, or **Queue** on the video page.
 
-This release supports Firefox for desktop 140 or later. It declares YouTube
-video URLs sent to the companion app using Firefox's built-in data consent.
-It sends no analytics. No automatic update server is configured. Later versions
-must be signed again and installed from their signed XPI.
+Firefox normally updates the add-on automatically. The Windows app handles downloads and must be running.
 
-Mozilla's validator also checks Android and reports a warning about data consent
-in Android versions 140 and 141. This package is for Firefox on the Windows PC
-running the companion desktop app. Android is outside this package's intended use.
+If you previously loaded a temporary copy, let its downloads finish and remove it from `about:debugging` before installing the listed version. This avoids duplicate buttons.
 
-To rebuild the package, run this command in the project folder.
+The add-on sends YouTube links to the desktop app on the same PC at `http://127.0.0.1:3210`. See the [privacy notes](PRIVACY.md).
 
-```powershell
-bun run scripts/package-firefox.mjs
-```
+## Test a development copy
 
-For automated unlisted signing, create a private .env file outside the project
-containing WEB_EXT_API_KEY and WEB_EXT_API_SECRET from
-https://addons.mozilla.org/developers/addon/api/key/.
-Do not paste those credentials into chat or put them in the extension folder.
-Then run the following command with that file's actual path.
+In Firefox 140 or later, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select [manifest.json](../../extension-firefox/manifest.json). Firefox removes the temporary copy when it restarts.
 
-```powershell
-bun run scripts/package-firefox.mjs --sign --credentials-file "C:\path\to\mozilla-signing.env"
-```
+## Publish an update
 
-Signing uploads the extension source to Mozilla and requires agreement to
-Mozilla's add-on submission terms. The script uses the unlisted distribution
-channel. It does not publish a public store listing.
+1. Increase the version in the manifest. Keep the existing add-on ID `{d6bfa599-34db-42f5-96e2-2c63d29fd6df}`.
+2. Run `bun run scripts/package-firefox.mjs` from the project root to validate the extension and build a submission ZIP in `dist/firefox/`.
+3. Upload the ZIP as a new version of [mighty YT Downloader in the Developer Hub](https://addons.mozilla.org/en-US/developers/addon/mighty-yt-downloader/versions). Keep the distribution listed. The script's `--sign` option is for unlisted builds only.
+4. Include release notes and explain how reviewers can install and run the companion app. The ZIP includes the JavaScript, CSS, and icons directly.
 
-Mozilla's signing requirements are documented at
-https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/.
+Mozilla's validator may warn about data consent on Firefox for Android 140 and 141. This extension requires the Windows desktop app on the same device.
