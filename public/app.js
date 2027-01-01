@@ -781,9 +781,9 @@
     try {
       const action = item.paused ? "resume" : "pause";
       const job = await postJson(`/api/jobs/${encodeURIComponent(item.jobId)}/${action}`, {});
-      if (state.activeId === item.id) item.paused = job.paused;
+      if (item.extension || state.activeId === item.id) item.paused = job.paused;
     } catch (error) {
-      if (state.activeId === item.id) {
+      if (item.extension || state.activeId === item.id) {
         if (state.view === "queue") showQueueMessage(friendlyError(error));
         else showError(friendlyError(error));
       }
@@ -806,7 +806,7 @@
   }
 
   function persistQueue() {
-    const pending = state.queue.filter(unfinished);
+    const pending = state.queue.filter(item => !item.extension && unfinished(item));
     const signature = pending.map(i => i.id + "/" + (i.jobId || "")).join(",");
     if (signature === savedSignature) return;
     try {
@@ -860,6 +860,55 @@
         renderQueue();
         await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
       }
+    }
+  }
+
+  const dismissed = new Set();
+  let syncingExtension = false;
+  async function syncExtensionQueue() {
+    if (syncingExtension) return;
+    syncingExtension = true;
+    try {
+      const response = await fetch("/api/extension-queue", {cache:"no-store"});
+      if (!response.ok) return;
+      const rows = await response.json();
+      const seen = new Set();
+      let changed = false;
+      for (const row of rows) {
+        const id = "extension-" + row.id;
+        if (seen.has(id) || dismissed.has(id)) continue;
+        seen.add(id);
+        const job = row.job;
+        let item = state.queue.find(entry => entry.id === id);
+        if (!item) {
+          item = {id, extension:true};
+          state.queue.push(item);
+        }
+        if (!job && item.jobId) continue;
+        const signature = JSON.stringify(row);
+        if (item.snapshot === signature) continue;
+        item.snapshot = signature;
+        changed = true;
+        item.title = row.title || "Browser download";
+        item.format = row.format;
+        if (job) {
+          const {id:jobId, ...progress} = job;
+          Object.assign(item, progress, {jobId});
+          if (job.status === "queued") item.status = "running";
+          if (job.status === "finishing") item.status = "starting";
+        } else {
+          item.status = "starting";
+          item.phase = row.status === "waiting" ? "Waiting in browser" : "Starting in browser";
+        }
+      }
+      const before = state.queue.length;
+      state.queue = state.queue.filter(item => !item.extension || seen.has(item.id) ||
+        ["done","cancelled","failed"].includes(item.status));
+      if (changed || before !== state.queue.length) renderQueue();
+    } catch {
+      // Keep the last snapshot while the local server is unavailable.
+    } finally {
+      syncingExtension = false;
     }
   }
 
@@ -943,6 +992,7 @@
 
   function removeQueueItem(item) {
     if (item.status === "starting" || item.status === "running" || item.status === "cancelling") return;
+    if (item.extension) dismissed.add(item.id);
     state.queue = state.queue.filter((it) => it !== item);
     renderQueue();
   }
@@ -975,6 +1025,7 @@
     showError("");
     try {
       const job = await postJson(`/api/jobs/${encodeURIComponent(item.jobId)}/cancel`, {});
+      if (item.extension) return syncExtensionQueue();
       if (job.status === "cancelled") {
         item.status = "cancelled";
         item.phase = "Canceled";
@@ -993,6 +1044,7 @@
         iconButton(cancelBtn, "cancel", "Cancel download");
       }
     } catch (error) {
+      if (item.extension) showQueueMessage(friendlyError(error));
       if (state.activeId === item.id) {
         cancelBtn.disabled = false;
         iconButton(cancelBtn, "cancel", "Cancel download");
@@ -1161,6 +1213,7 @@
         thumb.src = next.thumbnail;
       }
       const { jobId, duplicate, folder } = await postJson("/api/download", {
+        desktop: true,
         token: next.token,
         optionId: next.optionId,
         format: next.format,
@@ -1808,11 +1861,16 @@
   });
   updateControls();
   restoreQueue();
+  syncExtensionQueue();
+  setInterval(syncExtensionQueue, 1000);
   elements.tabDownload.addEventListener("click", () => setView("download"));
   elements.tabQueue.addEventListener("click", () => setView("queue"));
   elements.tabFiles.addEventListener("click", () => setView("files"));
   elements.tabLog.addEventListener("click", () => setView("log"));
   elements.queueClearBtn.addEventListener("click", () => {
+    for (const item of state.queue) {
+      if (item.extension && ["done","failed","cancelled"].includes(item.status)) dismissed.add(item.id);
+    }
     state.queue = state.queue.filter((item) => item.status !== "done" && item.status !== "failed" && item.status !== "cancelled");
     showQueueMessage("");
     renderQueue();

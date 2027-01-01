@@ -453,6 +453,9 @@ struct QualityOption {
 }
 
 struct Job {
+    extension_id: Option<String>,
+    title: String,
+    format: &'static str,
     video_url: String,
     captions: Vec<String>,
     base: String,
@@ -1073,7 +1076,9 @@ fn find_ffmpeg() -> Option<PathBuf> {
 fn run_ytdlp_full(args: &[String], timeout_ms: u64) -> (String, String, i32, bool) {
     let ytdlp = ytdlp_path();
     let mut cmd = Command::new(&ytdlp);
-    cmd.args(args)
+    // Windows startup can leave the app in System32. yt-dlp writes scratch files in its working directory.
+    cmd.current_dir(std::env::temp_dir())
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -1324,6 +1329,9 @@ struct InfoReq {
 }
 #[derive(Deserialize)]
 struct DownloadReq {
+    desktop: Option<bool>,
+    #[serde(rename = "extensionId")]
+    extension_id: Option<String>,
     clips: Option<Vec<[f64; 2]>>,
     #[serde(rename = "skipExisting")]
     skip_existing: Option<bool>,
@@ -1616,6 +1624,10 @@ fn handle_request(mut req: tiny_http::Request) {
 
         let job_id = Uuid::new_v4().to_string();
         let job = Job {
+            extension_id: req_data.as_ref().filter(|r| r.desktop != Some(true))
+                .map(|r| r.extension_id.clone().unwrap_or_else(|| job_id.clone())),
+            title: entry.title.clone(),
+            format: if want_mp3 { "mp3" } else { "mp4" },
             video_url: entry.url.clone(),
             captions: entry.captions.clone(),
             base: base.clone(),
@@ -1695,6 +1707,55 @@ fn handle_request(mut req: tiny_http::Request) {
         let v = serde_json::json!({"jobId": job_id});
         let _ = req.respond(json_resp(&v, 202));
         return;
+    }
+
+    if pathname == "/api/extension-queue" {
+        #[derive(Deserialize, Serialize)]
+        struct Pending {
+            id: String,
+            title: String,
+            format: String,
+            status: String,
+        }
+        static PENDING: OnceLock<Mutex<HashMap<String, (u64, Vec<Pending>)>>> = OnceLock::new();
+        let pending = PENDING.get_or_init(Default::default);
+        if method == Method::Post {
+            #[derive(Deserialize)]
+            struct Snapshot { client: String, items: Vec<Pending> }
+            if let Ok(snapshot) = serde_json::from_str::<Snapshot>(&read_body(&mut req)) {
+                let mut clients = pending.lock().unwrap();
+                clients.retain(|_, (time, _)| now_ms().saturating_sub(*time) < 60000);
+                if snapshot.items.is_empty() {
+                    clients.remove(&snapshot.client);
+                } else if clients.len() < 64 || clients.contains_key(&snapshot.client) {
+                    clients.insert(snapshot.client, (now_ms(), snapshot.items));
+                }
+                drop(clients);
+                let _ = req.respond(json_resp(&serde_json::json!({}), 200));
+            } else {
+                let _ = req.respond(json_resp(&serde_json::json!({"error":"Invalid queue"}), 400));
+            }
+            return;
+        }
+        if method == Method::Get {
+            let jobs: Vec<_> = jobs_map().lock().unwrap().values().cloned().collect();
+            let mut rows = Vec::new();
+            for job in jobs {
+                let job = job.lock().unwrap();
+                if let Some(id) = &job.extension_id {
+                    rows.push(serde_json::json!({"id":id,"title":job.title,"format":job.format,
+                        "created":job.created_at,"job":job_view(&job)}));
+                }
+            }
+            rows.sort_by_key(|row| row["created"].as_u64());
+            for (time, items) in pending.lock().unwrap().values() {
+                if now_ms().saturating_sub(*time) < 60000 {
+                    rows.extend(items.iter().map(|item| serde_json::json!(item)));
+                }
+            }
+            let _ = req.respond(json_resp(&serde_json::Value::Array(rows), 200));
+            return;
+        }
     }
 
     if let Some(resource) = pathname.strip_prefix("/api/jobs/") {

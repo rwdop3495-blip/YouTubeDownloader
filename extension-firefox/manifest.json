@@ -1,8 +1,9 @@
 {
   "manifest_version": 2,
   "name": "YouTube Downloader",
-  "version": "1.0.2",
-  "description": "Adds Download MP4 and MP3 buttons to YouTube. Saves files with the YouTube Downloader app.",
+  "version": "1.0.3",
+  "description": "Adds MP4 and MP3 buttons to YouTube. Requires the YouTube Downloader Windows app. Its GitHub download page opens on first install.",
+  "homepage_url": "https://github.com/rwdop3495-blip/YouTubeDownloader",
   "permissions": ["storage", "http://127.0.0.1:3210/*", "https://www.youtube.com/*"],
   "background": {
     "scripts": ["background.js"],

@@ -30,7 +30,7 @@ You’ll need **Windows 10 or 11 (64-bit)**, an internet connection, and enough 
 | Choose a version | How to run it |
 | --- | --- |
 | Windows installer | Run setup and follow the prompts. Setup downloads the media tools and installs Microsoft Edge WebView2 if needed. Open **YouTube Downloader** from the Start menu. |
-| Portable ZIP | Extract the entire archive to a writable folder. Keep the `tools` folder and `portable.flag` beside `YouTubeDownloader.exe`, then launch it. The media tools are included. [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) must be installed on the PC. |
+| Portable ZIP | Extract `YouTubeDownloader.exe` to a writable folder. The ZIP contains only the app. Use the installer for automatic media tool setup. [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) must be installed on the PC. |
 
 This repository contains source code. For a local build, follow [Build from source](#build-from-source). Check **Settings → Open folder** to see where your copy saves files.
 
@@ -113,7 +113,7 @@ See the [Firefox guide](docs/firefox/INSTALL.md) for development and packaging i
 
 Browser detection uses Windows accessibility features to look for YouTube links in supported browser windows. The extensions send detected YouTube URLs and download requests to the desktop app on the same PC at `http://127.0.0.1:3210`. The app contacts YouTube for video information and media.
 
-The desktop queue and theme are stored locally in WebView2. Each extension keeps its own queue in browser storage. See the [Firefox privacy notes](docs/firefox/PRIVACY.md) for details.
+The desktop queue and theme are stored locally in WebView2. Each extension keeps its own queue in browser storage. The desktop Queue shows active extension downloads. Compatible extensions also share waiting items with the app on the same PC. See the [Firefox privacy notes](docs/firefox/PRIVACY.md) for details.
 
 | Configuration | Settings file |
 | --- | --- |

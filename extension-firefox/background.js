@@ -3,6 +3,12 @@ const APP = "http://127.0.0.1:3210";
 const OFFLINE = "The YouTube Downloader app is not open. Open the app, then try again.";
 const MAX_ITEMS = 25;
 
+api.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === "install") {
+    api.tabs.create({ url: "https://github.com/rwdop3495-blip/YouTubeDownloader/releases/latest" });
+  }
+});
+
 async function appFetch(path, options) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(),
@@ -70,7 +76,7 @@ async function pollBrowserFetch() {
 setInterval(() => { pollBrowserFetch().catch(() => {}); }, 2000);
 pollBrowserFetch().catch(() => {});
 
-async function startDownload(url, format) {
+async function startDownload(url, format, extensionId) {
   const info = await postJson("/api/info", { url });
   if (!info.ok || !info.data) {
     return { ok: false, error: info.error || "Could not read this video." };
@@ -85,6 +91,7 @@ async function startDownload(url, format) {
     }
     reply = await postJson("/api/download", {
       token: data.token,
+      extensionId,
       format: "mp3",
       bitrate: 320,
     });
@@ -95,6 +102,7 @@ async function startDownload(url, format) {
     }
     reply = await postJson("/api/download", {
       token: data.token,
+      extensionId,
       optionId: best.id,
       format: "mp4",
     });
@@ -133,7 +141,29 @@ function loadQueue() {
   return loading;
 }
 
+let lastPending = "";
+let lastSent = 0;
+let sending = false;
+async function syncPending() {
+  if (sending) return;
+  const items = queue.filter(item => ["waiting","starting"].includes(item.status))
+    .map(({id, title, url, format, status}) => ({id, title:title || url, format, status}));
+  const signature = JSON.stringify(items);
+  if (signature === lastPending && (!items.length || Date.now() - lastSent < 15000)) return;
+  sending = true;
+  try {
+    const result = await postJson("/api/extension-queue", {client:api.runtime.getURL(""), items});
+    if (result.ok) {
+      lastPending = signature;
+      lastSent = Date.now();
+    }
+  } finally {
+    sending = false;
+  }
+}
+
 function saveQueue() {
+  syncPending();
   try {
     api.storage.local.set({ queue });
   } catch {}
@@ -154,7 +184,7 @@ async function advance() {
   item.phase = "Starting";
   saveQueue();
   try {
-    const res = await startDownload(item.url, item.format);
+    const res = await startDownload(item.url, item.format, item.id);
     if (res.ok) {
       item.jobId = res.jobId;
       item.title = item.title || res.title || "";
@@ -286,6 +316,7 @@ api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     (async () => {
       await loadQueue();
       await pollQueue();
+      syncPending();
       sendResponse({ ok: true, items: queue });
     })();
     return true;

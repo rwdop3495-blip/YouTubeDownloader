@@ -8,7 +8,7 @@ fn main() {
         res.set_icon("app.ico")
             .set("FileDescription", "YouTube video and audio downloader")
             .set("ProductName", "YouTube Downloader")
-            .set("ProductVersion", "1.0.0")
+            .set("ProductVersion", "1.0.1")
             .set("OriginalFilename", "YouTubeDownloader.exe")
             .set("CompanyName", "rwdop3495-blip")
             .set("LegalCopyright", "Copyright (c) 2026 rwdop3495-blip")

@@ -7,7 +7,11 @@ for (const folder of ["extension", "extension-firefox"]) {
   let listener;
   const requests = [];
   const api = {
-    runtime: { onMessage: { addListener(fn) { listener = fn; } } },
+    runtime: {
+      getURL: () => "moz-extension://test/",
+      onInstalled: { addListener() {} },
+      onMessage: { addListener(fn) { listener = fn; } },
+    },
     storage: { local: {
       async get() {
         return { queue: [
@@ -37,6 +41,7 @@ for (const folder of ["extension", "extension-firefox"]) {
   assert.match(reply.items[0].error, /restarted/);
   assert.equal(reply.items[1].status, "running", "The next queued download must start");
   assert.equal(reply.items[1].jobId, "new-job");
+  assert.ok(requests.includes("/api/extension-queue"));
   assert.equal(requests.filter(path => path === "/api/download").length, 1);
 
   const content = fs.readFileSync(folder + "/content.js", "utf8");
