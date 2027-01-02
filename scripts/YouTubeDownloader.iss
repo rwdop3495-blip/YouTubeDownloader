@@ -36,7 +36,7 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Files]
 Source: "..\target\release\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\README.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\windows-guide.txt"; DestDir: "{app}"; DestName: "README.txt"; Flags: ignoreversion
 Source: "{tmp}\yt-dlp.exe"; DestDir: "{app}\tools"; Flags: external ignoreversion
 Source: "{tmp}\deno\deno.exe"; DestDir: "{app}\tools"; Flags: external ignoreversion
 Source: "{tmp}\ffmpeg\ffmpeg-9.1-essentials_build\bin\ffmpeg.exe"; DestDir: "{app}\tools"; Flags: external ignoreversion
